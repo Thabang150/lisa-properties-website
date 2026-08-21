@@ -1,7 +1,6 @@
 'use client';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
-import Link from 'next/link';
 import { Listing } from '@/data/listings';
 
 export default function PropertyCard({ listing }: { listing: Listing }) {
@@ -24,7 +23,7 @@ export default function PropertyCard({ listing }: { listing: Listing }) {
             <span>🚗 {listing.parkingSpaces}</span>
           </div>
         </div>
-        <Link href={`/listings/${listing.id}`} className="block w-full text-center bg-charcoal text-white py-3 rounded-full hover:bg-gold transition-all duration-300 font-medium">View Details</Link>
+        <a href={listing.listingUrl} target="_blank" rel="noopener noreferrer" className="block w-full text-center bg-charcoal text-white py-3 rounded-full hover:bg-gold transition-all duration-300 font-medium">View on Property24</a>
       </div>
     </motion.div>
   );

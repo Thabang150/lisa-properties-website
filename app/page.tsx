@@ -3,28 +3,11 @@ import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import PropertyCard from '@/components/PropertyCard';
-import { apiClient } from '@/lib/apiClient';
-import { useState, useEffect } from 'react';
+import { listings } from '@/data/listings';
+import { useState } from 'react';
 
 export default function Home() {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
-  const [listings, setListings] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchListings = async () => {
-      try {
-        const res = await apiClient.getListings({ status: 'available', limit: 3 });
-        setListings(res.listings || []);
-      } catch (error) {
-        console.error('Failed to fetch listings:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchListings();
-  }, []);
 
   const featuredListings = listings.slice(0, 3);
 

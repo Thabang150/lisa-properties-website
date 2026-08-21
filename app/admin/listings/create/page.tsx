@@ -4,12 +4,14 @@ import { ProtectedRoute } from '@/lib/ProtectedRoute';
 import { useAuth } from '@/lib/authContext';
 import { apiClient } from '@/lib/apiClient';
 import { useRouter } from 'next/navigation';
+import ImageUploader from '@/components/ImageUploader';
 
 export default function CreateListingPage() {
   const { token } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [galleryImgs, setGalleryImgs] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     price: '',
     bedrooms: '',
@@ -21,7 +23,6 @@ export default function CreateListingPage() {
     abbreviated: '',
     fullDescription: '',
     location: '',
-    mainImage: '',
     status: 'available',
   });
 
@@ -30,16 +31,27 @@ export default function CreateListingPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleImagesUpload = (urls: string[]) => {
+    setGalleryImgs(urls);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (galleryImgs.length === 0) {
+      setError('Please upload at least one image');
+      return;
+    }
+
     setLoading(true);
 
     try {
       await apiClient.createListing(
         {
           ...formData,
-          galleryImgs: formData.mainImage ? [formData.mainImage] : [],
+          galleryImgs,
+          mainImage: galleryImgs[0],
           bedrooms: parseInt(formData.bedrooms) || 0,
           bathrooms: parseInt(formData.bathrooms) || 0,
           parkingSpaces: parseInt(formData.parkingSpaces) || 0,
@@ -205,14 +217,12 @@ export default function CreateListingPage() {
             </div>
 
             <div className="col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Main Image URL</label>
-              <input
-                type="url"
-                name="mainImage"
-                value={formData.mainImage}
-                onChange={handleChange}
-                placeholder="https://example.com/image.jpg"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold"
+              <label className="block text-sm font-medium text-gray-700 mb-4">Property Images</label>
+              <ImageUploader 
+                onImagesUpload={handleImagesUpload}
+                token={token!}
+                multiple={true}
+                maxFiles={10}
               />
             </div>
           </div>

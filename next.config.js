@@ -6,6 +6,10 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'images.prop24.com',
       },
+      {
+        protocol: 'https',
+        hostname: 'www.property24.com',
+      },
     ],
   },
 }

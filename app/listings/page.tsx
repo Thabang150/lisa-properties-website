@@ -1,31 +1,12 @@
 'use client';
 import { motion } from 'framer-motion';
 import PropertyCard from '@/components/PropertyCard';
-import { useState, useEffect } from 'react';
-import { apiClient } from '@/lib/apiClient';
+import { useState } from 'react';
+import { listings } from '@/data/listings';
 
 export default function ListingsPage() {
   const [sortBy, setSortBy] = useState('date');
   const [filterBedrooms, setFilterBedrooms] = useState('all');
-  const [listings, setListings] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchListings = async () => {
-      try {
-        const res = await apiClient.getListings({ status: 'available', limit: 100 });
-        setListings(res.listings || []);
-      } catch (error) {
-        console.error('Failed to fetch listings:', error);
-        // Fallback to empty array if API fails
-        setListings([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchListings();
-  }, []);
 
   let filteredListings = [...listings];
   if (filterBedrooms !== 'all') filteredListings = filteredListings.filter((l) => l.bedrooms === parseInt(filterBedrooms));
