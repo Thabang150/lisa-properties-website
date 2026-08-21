@@ -9,7 +9,7 @@ export default function ListingsPage() {
   const [filterBedrooms, setFilterBedrooms] = useState('all');
 
   let filteredListings = [...listings];
-  if (filterBedrooms !== 'all') filteredListings = filteredListings.filter((l) => l.bedrooms === parseInt(filterBedrooms));
+  if (filterBedrooms !== 'all') filteredListings = filteredListings.filter((l) => l.bedrooms === filterBedrooms);
   if (sortBy === 'price-asc') filteredListings.sort((a, b) => parseInt(a.price.replace(/[^0-9]/g, '')) - parseInt(b.price.replace(/[^0-9]/g, '')));
   else if (sortBy === 'price-desc') filteredListings.sort((a, b) => parseInt(b.price.replace(/[^0-9]/g, '')) - parseInt(a.price.replace(/[^0-9]/g, '')));
 
