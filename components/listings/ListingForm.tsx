@@ -81,6 +81,19 @@ export default function ListingForm({
             <label className={labelClass}>Listing reference</label>
             <input name="listingReference" value={formData.listingReference || ''} onChange={handleChange} className={fieldClass} placeholder="Optional unique reference" />
           </div>
+          <div className="md:col-span-2">
+            <label className={labelClass}>External listing URL <span className="font-normal text-gray-500">(optional)</span></label>
+            <input
+              name="property24Url"
+              type="url"
+              maxLength={2048}
+              value={formData.property24Url || ''}
+              onChange={handleChange}
+              className={fieldClass}
+              placeholder="https://..."
+              autoComplete="url"
+            />
+          </div>
           <div>
             <label className={labelClass}>Sale or rental</label>
             <select name="listingCategory" value={formData.listingCategory || ''} onChange={handleChange} className={fieldClass}>

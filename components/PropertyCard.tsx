@@ -44,9 +44,6 @@ export default function PropertyCard({ listing, priority = false }: { listing: L
           </div>
         </div>
         <Link href={`/listings/${listing._id}`} className="block w-full text-center bg-charcoal text-white py-3 rounded-full hover:bg-gold transition-all duration-300 font-medium">View Details</Link>
-        {listing.property24Url && (
-          <a href={listing.property24Url} target="_blank" rel="noopener noreferrer" className="block w-full text-center text-sm text-gray-600 mt-3 hover:text-gold">View on Property24</a>
-        )}
       </div>
     </motion.div>
   );

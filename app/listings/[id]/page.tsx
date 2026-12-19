@@ -14,6 +14,16 @@ import {
 import PropertyEnquiryForm from '@/components/enquiries/PropertyEnquiryForm';
 import { createWhatsAppEnquiryUrl } from '@/lib/whatsapp.mjs';
 
+const getSafeExternalListingUrl = (value?: string) => {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+
 export default function PropertyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [listing, setListing] = useState<Listing | null>(null);
@@ -58,6 +68,7 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
       : ['/assets/hero-1.webp'];
   const title = getListingTitle(listing);
   const reference = listing.listingReference || listing.property24Id;
+  const externalListingUrl = getSafeExternalListingUrl(listing.property24Url);
   const whatsAppUrl = createWhatsAppEnquiryUrl({ title, reference });
 
   const nextImage = () => setCurrentImageIndex((prev) => prev === images.length - 1 ? 0 : prev + 1);
@@ -151,6 +162,18 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
                 ))}
               </div>
             </div>
+            {externalListingUrl && (
+              <p className="-mt-3 text-right">
+                <a
+                  href={externalListingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-gray-500 underline underline-offset-2 hover:text-gray-700"
+                >
+                  Additional listing details
+                </a>
+              </p>
+            )}
             {listing.features?.length ? (
               <div className="bg-white p-6 rounded-2xl shadow-lg">
                 <h3 className="text-xl font-bold text-charcoal mb-4">Features & Amenities</h3>
