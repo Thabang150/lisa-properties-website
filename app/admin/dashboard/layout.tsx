@@ -42,6 +42,12 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
               🏠 Listings
             </Link>
             <Link
+              href="/admin/dashboard/enquiries"
+              className="block px-4 py-2 text-gray-700 hover:bg-gold hover:text-white rounded-lg transition"
+            >
+              ✉️ Enquiries
+            </Link>
+            <Link
               href="/admin/listings/create"
               className="block px-4 py-2 text-gray-700 hover:bg-gold hover:text-white rounded-lg transition"
             >

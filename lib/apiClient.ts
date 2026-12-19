@@ -50,6 +50,44 @@ export interface ListingImage {
   provider?: 'cloudinary' | 'local' | 'legacy';
 }
 
+export interface Enquiry {
+  _id: string;
+  listing: string | {
+    _id: string;
+    title?: string;
+    listingReference?: string;
+    status?: string;
+  };
+  propertyReference?: string;
+  propertyTitle: string;
+  name: string;
+  phone: string;
+  email: string;
+  message: string;
+  source: 'website' | 'whatsapp' | 'other';
+  status: 'new' | 'contacted' | 'viewing_scheduled' | 'converted' | 'unsuccessful';
+  internalNotes: string;
+  followUpAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface EnquiriesResponse {
+  enquiries: Enquiry[];
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  };
+  summary: {
+    total: number;
+    new: number;
+    outstandingFollowUps: number;
+    converted: number;
+  };
+}
+
 interface ListingsResponse {
   listings: Listing[];
   pagination: {
@@ -191,6 +229,60 @@ export const apiClient = {
     const res = await fetch(`${API_URL}/listings/public/${id}`);
     if (!res.ok) throw new Error(`Failed to load listing (${res.status})`);
     return res.json();
+  },
+
+  submitEnquiry: async (data: {
+    listingId: string;
+    name: string;
+    phone: string;
+    email: string;
+    message: string;
+    website?: string;
+  }) => {
+    const res = await fetch(`${API_URL}/enquiries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return parseApiResponse(res);
+  },
+
+  getEnquiries: async (
+    params: Record<string, string | number>,
+    token: string
+  ): Promise<EnquiriesResponse> => {
+    const query = new URLSearchParams(
+      Object.entries(params)
+        .filter(([, value]) => value !== '')
+        .map(([key, value]) => [key, String(value)])
+    ).toString();
+    const res = await fetch(`${API_URL}/enquiries?${query}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return parseApiResponse(res);
+  },
+
+  getEnquiry: async (id: string, token: string): Promise<Enquiry> => {
+    const res = await fetch(`${API_URL}/enquiries/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return parseApiResponse(res);
+  },
+
+  updateEnquiry: async (
+    id: string,
+    data: Partial<Pick<Enquiry, 'status' | 'internalNotes' | 'followUpAt'>>,
+    token: string
+  ): Promise<Enquiry> => {
+    const res = await fetch(`${API_URL}/enquiries/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+    return parseApiResponse(res);
   },
 
   createListing: async (data: any, token: string) => {

@@ -11,6 +11,8 @@ import {
   getListingTitle,
   Listing,
 } from '@/lib/apiClient';
+import PropertyEnquiryForm from '@/components/enquiries/PropertyEnquiryForm';
+import { createWhatsAppEnquiryUrl } from '@/lib/whatsapp.mjs';
 
 export default function PropertyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -55,6 +57,8 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
       ? [listing.mainImage]
       : ['/assets/hero-1.webp'];
   const title = getListingTitle(listing);
+  const reference = listing.listingReference || listing.property24Id;
+  const whatsAppUrl = createWhatsAppEnquiryUrl({ title, reference });
 
   const nextImage = () => setCurrentImageIndex((prev) => prev === images.length - 1 ? 0 : prev + 1);
   const prevImage = () => setCurrentImageIndex((prev) => prev === 0 ? images.length - 1 : prev - 1);
@@ -157,8 +161,13 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
                 </div>
               </div>
             ) : null}
+            <PropertyEnquiryForm
+              listingId={listing._id}
+              propertyTitle={title}
+              propertyReference={reference}
+            />
             <div className="space-y-4">
-              <Link href="/contact" className="block w-full text-center bg-gold text-white py-4 rounded-full text-lg font-semibold hover:bg-opacity-90 transition-all duration-300 hover:scale-105">Contact Agent</Link>
+              <a href={whatsAppUrl} target="_blank" rel="noopener noreferrer" className="block w-full text-center bg-green-600 text-white py-4 rounded-full text-lg font-semibold transition-colors hover:bg-green-700">Enquire on WhatsApp</a>
               <a href="tel:+27840127473" className="block w-full text-center bg-charcoal text-white py-4 rounded-full text-lg font-semibold hover:bg-gold transition-all duration-300">Call +27 84 012 7473</a>
             </div>
           </motion.div>

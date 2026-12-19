@@ -1,3 +1,19 @@
 {
-  "/listings/page": "app/listings/page.js"
+  "/_not-found/page": "app/_not-found/page.js",
+  "/about/page": "app/about/page.js",
+  "/listings/[id]/page": "app/listings/[id]/page.js",
+  "/services/page": "app/services/page.js",
+  "/page": "app/page.js",
+  "/listings/page": "app/listings/page.js",
+  "/contact/page": "app/contact/page.js",
+  "/admin/listings/import/page": "app/admin/listings/import/page.js",
+  "/admin/listings/page": "app/admin/listings/page.js",
+  "/admin/listings/create/page": "app/admin/listings/create/page.js",
+  "/admin/auth/login/page": "app/admin/auth/login/page.js",
+  "/admin/auth/register/page": "app/admin/auth/register/page.js",
+  "/admin/listings/[id]/page": "app/admin/listings/[id]/page.js",
+  "/admin/logs/page": "app/admin/logs/page.js",
+  "/admin/dashboard/enquiries/[id]/page": "app/admin/dashboard/enquiries/[id]/page.js",
+  "/admin/dashboard/enquiries/page": "app/admin/dashboard/enquiries/page.js",
+  "/admin/dashboard/page": "app/admin/dashboard/page.js"
 }

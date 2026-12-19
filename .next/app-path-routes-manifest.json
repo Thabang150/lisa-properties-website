@@ -1,0 +1,19 @@
+{
+  "/_not-found/page": "/_not-found",
+  "/about/page": "/about",
+  "/listings/[id]/page": "/listings/[id]",
+  "/services/page": "/services",
+  "/page": "/",
+  "/listings/page": "/listings",
+  "/contact/page": "/contact",
+  "/admin/listings/import/page": "/admin/listings/import",
+  "/admin/listings/page": "/admin/listings",
+  "/admin/listings/create/page": "/admin/listings/create",
+  "/admin/auth/login/page": "/admin/auth/login",
+  "/admin/auth/register/page": "/admin/auth/register",
+  "/admin/listings/[id]/page": "/admin/listings/[id]",
+  "/admin/logs/page": "/admin/logs",
+  "/admin/dashboard/enquiries/[id]/page": "/admin/dashboard/enquiries/[id]",
+  "/admin/dashboard/enquiries/page": "/admin/dashboard/enquiries",
+  "/admin/dashboard/page": "/admin/dashboard"
+}
