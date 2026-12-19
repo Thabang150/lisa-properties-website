@@ -19,6 +19,22 @@ export interface Listing {
   status: string;
   listingDate?: string;
   isFeatured?: boolean;
+  images?: ListingImage[];
+}
+
+export interface ListingImage {
+  publicId?: string;
+  url?: string;
+  secureUrl?: string;
+  width?: number;
+  height?: number;
+  format?: string;
+  bytes?: number;
+  resourceType?: string;
+  isPrimary?: boolean;
+  position?: number;
+  altText?: string;
+  provider?: 'cloudinary' | 'local' | 'legacy';
 }
 
 interface ListingsResponse {
@@ -31,11 +47,26 @@ interface ListingsResponse {
   };
 }
 
-export const getListingImageUrl = (imageUrl?: string) => {
+export const getListingImageUrl = (
+  imageUrl?: string,
+  options: { width?: number; height?: number } = {}
+) => {
   if (!imageUrl) return '/assets/hero-1.webp';
-  return imageUrl.startsWith('/uploads/')
-    ? `${API_URL.replace(/\/api\/?$/, '')}${imageUrl}`
-    : imageUrl;
+
+  if (imageUrl.startsWith('/uploads/')) {
+    return `${API_URL.replace(/\/api\/?$/, '')}${imageUrl}`;
+  }
+
+  if (imageUrl.includes('/image/upload/')) {
+    const transformations = [];
+    if (options.width) transformations.push(`w_${options.width}`);
+    if (options.height) transformations.push(`h_${options.height}`);
+    if (options.width || options.height) transformations.push('c_fill');
+    transformations.push('f_auto', 'q_auto');
+    return imageUrl.replace('/image/upload/', `/image/upload/${transformations.join(',')}/`);
+  }
+
+  return imageUrl;
 };
 
 export const apiClient = {
@@ -77,6 +108,16 @@ export const apiClient = {
 
   getListingById: async (id: string): Promise<Listing> => {
     const res = await fetch(`${API_URL}/listings/${id}`);
+    if (!res.ok) throw new Error(`Failed to load listing (${res.status})`);
+    return res.json();
+  },
+
+  getPublicListings: async (params?: Record<string, string | number>): Promise<ListingsResponse> => {
+    return apiClient.getListings({ ...(params || {}), visibility: 'public' });
+  },
+
+  getPublicListingById: async (id: string): Promise<Listing> => {
+    const res = await fetch(`${API_URL}/listings/public/${id}`);
     if (!res.ok) throw new Error(`Failed to load listing (${res.status})`);
     return res.json();
   },

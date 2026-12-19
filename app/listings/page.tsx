@@ -12,7 +12,7 @@ export default function ListingsPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    apiClient.getListings({ limit: 1000 })
+    apiClient.getPublicListings({ limit: 1000 })
       .then((response) => setListings(response.listings.filter((listing) => ['available', 'on-show'].includes(listing.status))))
       .catch(() => setError('We could not load property listings. Please try again later.'))
       .finally(() => setLoading(false));

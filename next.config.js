@@ -14,6 +14,10 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'lisa-properties-api.onrender.com',
       },
+      {
+        protocol: 'https',
+        hostname: 'res.cloudinary.com',
+      },
     ],
   },
 }

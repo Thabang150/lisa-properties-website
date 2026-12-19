@@ -14,7 +14,7 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
 
   useEffect(() => {
     let active = true;
-    apiClient.getListingById(id)
+    apiClient.getPublicListingById(id)
       .then((data) => {
         if (active) setListing(data);
       })
@@ -61,7 +61,14 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
             <div className="relative h-96 lg:h-[600px] rounded-2xl overflow-hidden shadow-2xl mb-4">
-              <Image src={getListingImageUrl(images[currentImageIndex])} alt={`Property image ${currentImageIndex + 1}`} fill className="object-cover" sizes="(max-width: 1024px) 100vw, 50vw" />
+              <Image
+                src={getListingImageUrl(images[currentImageIndex], { width: 1200, height: 800 })}
+                alt={`Property image ${currentImageIndex + 1}`}
+                fill
+                priority
+                className="object-cover"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+              />
               {images.length > 1 && (
                 <>
                   <button onClick={prevImage} className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white text-charcoal p-3 rounded-full transition-all hover:scale-110">

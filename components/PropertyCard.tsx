@@ -4,13 +4,20 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { getListingImageUrl, Listing } from '@/lib/apiClient';
 
-export default function PropertyCard({ listing }: { listing: Listing }) {
+export default function PropertyCard({ listing, priority = false }: { listing: Listing; priority?: boolean }) {
   const image = listing.mainImage || listing.galleryImgs?.[0];
 
   return (
     <motion.div whileHover={{ y: -8, scale: 1.02 }} transition={{ duration: 0.3 }} className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-shadow duration-300">
       <div className="relative h-64 w-full">
-        <Image src={getListingImageUrl(image)} alt={`Property in ${listing.location || listing.zoning || 'Johannesburg'}`} fill className="object-cover" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" />
+        <Image
+          src={getListingImageUrl(image, { width: 420, height: 280 })}
+          alt={`Property in ${listing.location || listing.zoning || 'Johannesburg'}`}
+          fill
+          priority={priority}
+          className="object-cover"
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+        />
         <div className="absolute top-4 right-4 bg-gold text-white px-4 py-2 rounded-full font-bold">{listing.price}</div>
       </div>
       <div className="p-6">

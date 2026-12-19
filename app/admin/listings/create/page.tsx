@@ -4,14 +4,22 @@ import { ProtectedRoute } from '@/lib/ProtectedRoute';
 import { useAuth } from '@/lib/authContext';
 import { apiClient } from '@/lib/apiClient';
 import { useRouter } from 'next/navigation';
-import ImageUploader from '@/components/ImageUploader';
+import PropertyImageManager from '@/components/media/PropertyImageManager';
+import { ListingImage, RemovedImage } from '@/lib/media/mediaTypes';
 
 export default function CreateListingPage() {
   const { token } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [galleryImgs, setGalleryImgs] = useState<string[]>([]);
+  const [images, setImages] = useState<ListingImage[]>([]);
+  const [removedImages, setRemovedImages] = useState<RemovedImage[]>([]);
+  const [pendingImages, setPendingImages] = useState(false);
+  const [scopeId] = useState(() =>
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
   const [formData, setFormData] = useState({
     price: '',
     bedrooms: '',
@@ -31,16 +39,16 @@ export default function CreateListingPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleImagesUpload = (urls: string[]) => {
-    setGalleryImgs(urls);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    if (galleryImgs.length === 0) {
+    if (images.length === 0) {
       setError('Please upload at least one image');
+      return;
+    }
+    if (pendingImages) {
+      setError('Please finish uploading or remove pending images');
       return;
     }
 
@@ -50,8 +58,10 @@ export default function CreateListingPage() {
       await apiClient.createListing(
         {
           ...formData,
-          galleryImgs,
-          mainImage: galleryImgs[0],
+          images,
+          galleryImgs: images.map((image) => image.secureUrl || image.url),
+          mainImage: (images.find((image) => image.isPrimary) || images[0])?.secureUrl ||
+            (images.find((image) => image.isPrimary) || images[0])?.url,
           bedrooms: parseInt(formData.bedrooms) || 0,
           bathrooms: parseInt(formData.bathrooms) || 0,
           parkingSpaces: parseInt(formData.parkingSpaces) || 0,
@@ -218,11 +228,13 @@ export default function CreateListingPage() {
 
             <div className="col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-4">Property Images</label>
-              <ImageUploader 
-                onImagesUpload={handleImagesUpload}
+              <PropertyImageManager
                 token={token!}
-                multiple={true}
-                maxFiles={10}
+                scopeId={scopeId}
+                value={images}
+                onChange={setImages}
+                onRemovedImagesChange={setRemovedImages}
+                onPendingChange={setPendingImages}
               />
             </div>
           </div>
@@ -230,7 +242,7 @@ export default function CreateListingPage() {
           <div className="flex gap-4 mt-8">
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || pendingImages}
               className="flex-1 bg-gold text-white py-3 rounded-lg font-semibold hover:bg-opacity-90 disabled:opacity-50"
             >
               {loading ? 'Creating...' : 'Create Listing'}

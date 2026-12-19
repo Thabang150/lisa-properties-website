@@ -12,7 +12,7 @@ export default function Home() {
   const [listingsError, setListingsError] = useState('');
 
   useEffect(() => {
-    apiClient.getListings({ limit: 1000 })
+    apiClient.getPublicListings({ limit: 1000 })
       .then((response) => {
         const publicListings = response.listings.filter((listing) =>
           ['available', 'on-show'].includes(listing.status)
@@ -83,7 +83,7 @@ export default function Home() {
               <p className="col-span-full text-center text-gray-600">No featured properties are available right now.</p>
             ) : featuredListings.map((listing, index) => (
               <motion.div key={listing._id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.1 }}>
-                <PropertyCard listing={listing} />
+                <PropertyCard listing={listing} priority={index === 0} />
               </motion.div>
             ))}
           </div>
