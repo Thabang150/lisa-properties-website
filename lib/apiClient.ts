@@ -2,11 +2,11 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
 export const apiClient = {
   // Auth
-  register: async (email: string, password: string, name: string) => {
+  register: async (email: string, password: string, name: string, registrationKey: string) => {
     const res = await fetch(`${API_URL}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, name }),
+      body: JSON.stringify({ email, password, name, registrationKey }),
     });
     return res.json();
   },
