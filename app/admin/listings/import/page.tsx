@@ -113,6 +113,10 @@ export default function CSVImportPage() {
                     <p className="text-lg font-bold text-green-600">{result.newListings}</p>
                   </div>
                   <div>
+                    <p className="text-sm text-gray-600">Updated Listings</p>
+                    <p className="text-lg font-bold text-blue-600">{result.updatedListings}</p>
+                  </div>
+                  <div>
                     <p className="text-sm text-gray-600">Duration</p>
                     <p className="text-lg font-bold">{result.duration}s</p>
                   </div>
@@ -125,9 +129,10 @@ export default function CSVImportPage() {
           <div className="mt-8 bg-blue-50 border border-blue-200 rounded-2xl p-6">
             <h4 className="font-bold text-blue-900 mb-2">📋 CSV Format Requirements</h4>
             <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-              <li>Headers: price, bedrooms, bathrooms, parkingSpaces, erfSize, zoning, propertyType, abbreviated, fullDescription, location, mainImage, status</li>
+              <li>Headers: price, property24Id, property24Url, bedrooms, bathrooms, parkingSpaces, erfSize, zoning, propertyType, abbreviated, fullDescription, location, mainImage, galleryImgs, isFeatured, status</li>
               <li>Price format: R 1,000,000</li>
               <li>Numeric fields: bedrooms, bathrooms, parkingSpaces</li>
+              <li>galleryImgs must be a JSON array of image URLs; property24Id updates an existing matching listing</li>
               <li>Status options: available, on-show, sold, withdrawn</li>
               <li>Ensure URLs are complete and valid</li>
             </ul>
