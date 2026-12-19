@@ -1,5 +1,13 @@
 # 🏡 Lisa Properties (Pty) Ltd Website
 
+## Deployment
+
+The Next.js frontend and Express API are deployed separately. Configure
+`NEXT_PUBLIC_API_URL` in Vercel to the Render API URL ending in `/api`.
+The backend deployment steps and environment variables are documented in the
+[API repository](https://github.com/Thabang150/lisa-properties-api#readme).
+For local frontend development, copy `.env.local.example` to `.env.local`.
+
 ## Overview
 Build a **modern, responsive real estate website** for **Lisa Properties (Pty) Ltd** using **Next.js (App Router)**, **React**, and **TailwindCSS**.
 

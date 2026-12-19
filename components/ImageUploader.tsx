@@ -1,6 +1,5 @@
 'use client';
-import { useState, useRef, useEffect } from 'react';
-import { apiClient } from '@/lib/apiClient';
+import { useState, useRef } from 'react';
 
 interface ImageUploaderProps {
   onImagesUpload: (urls: string[]) => void;
@@ -15,6 +14,8 @@ export default function ImageUploader({
   multiple = true,
   maxFiles = 10,
 }: ImageUploaderProps) {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+  const apiOrigin = apiUrl.replace(/\/api\/?$/, '');
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
@@ -47,7 +48,7 @@ export default function ImageUploader({
         const formData = new FormData();
         formData.append(multiple ? 'images' : 'image', file);
 
-        const endpoint = multiple ? 'http://localhost:5000/api/uploads/multiple' : 'http://localhost:5000/api/uploads/single';
+        const endpoint = multiple ? `${apiUrl}/uploads/multiple` : `${apiUrl}/uploads/single`;
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: {
@@ -150,7 +151,7 @@ export default function ImageUploader({
             {uploadedImages.map((url, index) => (
               <div key={index} className="relative group">
                 <img
-                  src={`http://localhost:5000${url}`}
+                  src={url.startsWith('http') ? url : `${apiOrigin}${url}`}
                   alt={`Uploaded ${index + 1}`}
                   className="w-full h-32 object-cover rounded-lg border border-gray-200"
                 />
