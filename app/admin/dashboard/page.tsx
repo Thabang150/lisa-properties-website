@@ -15,7 +15,7 @@ export default function AdminDashboard() {
     const fetchData = async () => {
       try {
         // Get listings stats
-        const listingsRes = await apiClient.getListings({ limit: 1000 });
+        const listingsRes = await apiClient.getListings({ limit: 1000 }, token!);
         const listings = listingsRes.listings || [];
 
         setStats({
@@ -46,7 +46,7 @@ export default function AdminDashboard() {
       const result = await apiClient.triggerSync(token!);
       setLatestSync(result);
       // Refresh stats
-      const listingsRes = await apiClient.getListings({ limit: 1000 });
+      const listingsRes = await apiClient.getListings({ limit: 1000 }, token!);
       const listings = listingsRes.listings || [];
       setStats({
         total: listingsRes.pagination?.total || 0,

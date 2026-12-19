@@ -23,13 +23,16 @@ export default function ListingsPage() {
   const [savingId, setSavingId] = useState('');
 
   useEffect(() => {
-    fetchListings();
+    if (token) fetchListings();
   }, [page, status, search, listingCategory, propertyType, featured, token]);
 
   const fetchListings = async () => {
     setLoading(true);
     try {
-      const res = await apiClient.getListings({ page, status, search, listingCategory, propertyType, isFeatured: featured, limit: 20 });
+      const res = await apiClient.getListings(
+        { page, status, search, listingCategory, propertyType, isFeatured: featured, limit: 20 },
+        token || undefined
+      );
       setListings(res.listings || []);
       setTotal(res.pagination?.total || 0);
     } catch (error) {

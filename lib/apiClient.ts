@@ -159,19 +159,26 @@ export const apiClient = {
   },
 
   // Listings
-  getListings: async (params?: Record<string, string | number>): Promise<ListingsResponse> => {
+  getListings: async (
+    params?: Record<string, string | number>,
+    token?: string
+  ): Promise<ListingsResponse> => {
     const query = new URLSearchParams(
       Object.entries(params || {})
         .filter(([, value]) => value !== '' && value !== undefined)
         .map(([key, value]) => [key, String(value)])
     ).toString();
-    const res = await fetch(`${API_URL}/listings?${query}`);
+    const res = await fetch(`${API_URL}/listings?${query}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
     if (!res.ok) throw new Error(`Failed to load listings (${res.status})`);
     return res.json();
   },
 
-  getListingById: async (id: string): Promise<Listing> => {
-    const res = await fetch(`${API_URL}/listings/${id}`);
+  getListingById: async (id: string, token?: string): Promise<Listing> => {
+    const res = await fetch(`${API_URL}/listings/${id}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
     if (!res.ok) throw new Error(`Failed to load listing (${res.status})`);
     return res.json();
   },

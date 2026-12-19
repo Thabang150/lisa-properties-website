@@ -21,8 +21,8 @@ export default function EditListingPage() {
   const [pendingImages, setPendingImages] = useState(false);
 
   useEffect(() => {
-    if (!id) return;
-    apiClient.getListingById(id)
+    if (!id || !token) return;
+    apiClient.getListingById(id, token)
       .then((data: any) => {
         setFormData({
           ...data,
@@ -60,7 +60,7 @@ export default function EditListingPage() {
       })
       .catch(() => setError('Failed to load listing'))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, token]);
 
   const handleChange = (name: string, value: any) => {
     setFormData((previous: any) => ({
