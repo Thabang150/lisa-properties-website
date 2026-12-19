@@ -1,34 +1,52 @@
 'use client';
 import { motion } from 'framer-motion';
 import PropertyCard from '@/components/PropertyCard';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiClient, Listing } from '@/lib/apiClient';
+import { LISTING_CATEGORIES, PROPERTY_TYPES } from '@/lib/propertyConfig';
 
 export default function ListingsPage() {
   const [sortBy, setSortBy] = useState('date');
   const [filterBedrooms, setFilterBedrooms] = useState('all');
+  const [listingCategory, setListingCategory] = useState('all');
+  const [propertyType, setPropertyType] = useState('all');
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
-    apiClient.getPublicListings({ limit: 1000 })
-      .then((response) => setListings(response.listings.filter((listing) => ['available', 'on-show'].includes(listing.status))))
-      .catch(() => setError('We could not load property listings. Please try again later.'))
-      .finally(() => setLoading(false));
-  }, []);
+    let active = true;
+    setLoading(true);
+    setError('');
+    const params: Record<string, string | number> = { page, limit: 12, sortBy };
+    if (filterBedrooms !== 'all') params.bedrooms = filterBedrooms;
+    if (listingCategory !== 'all') params.listingCategory = listingCategory;
+    if (propertyType !== 'all') params.propertyType = propertyType;
+    apiClient.getPublicListings(params)
+      .then((response) => {
+        if (!active) return;
+        setListings(response.listings);
+        setPages(response.pagination.pages);
+        setTotal(response.pagination.total);
+      })
+      .catch(() => {
+        if (active) setError('We could not load property listings. Please try again later.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [filterBedrooms, listingCategory, page, propertyType, sortBy]);
 
-  const filteredListings = useMemo(() => {
-    const filtered = listings.filter((listing) =>
-      filterBedrooms === 'all' || String(listing.bedrooms ?? '') === filterBedrooms
-    );
-    if (sortBy === 'price-asc') {
-      filtered.sort((a, b) => parseInt(a.price.replace(/[^0-9]/g, '')) - parseInt(b.price.replace(/[^0-9]/g, '')));
-    } else if (sortBy === 'price-desc') {
-      filtered.sort((a, b) => parseInt(b.price.replace(/[^0-9]/g, '')) - parseInt(a.price.replace(/[^0-9]/g, '')));
-    }
-    return filtered;
-  }, [filterBedrooms, listings, sortBy]);
+  const updateFilter = (update: () => void) => {
+    update();
+    setPage(1);
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -42,14 +60,28 @@ export default function ListingsPage() {
         <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
           <div className="flex items-center gap-4">
             <label htmlFor="bedrooms" className="text-gray-700 font-medium">Bedrooms:</label>
-            <select id="bedrooms" value={filterBedrooms} onChange={(e) => setFilterBedrooms(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold">
+            <select id="bedrooms" value={filterBedrooms} onChange={(e) => updateFilter(() => setFilterBedrooms(e.target.value))} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold">
               <option value="all">All</option>
               {['2', '3', '4', '5'].map(num => <option key={num} value={num}>{num} Bedrooms</option>)}
             </select>
           </div>
           <div className="flex items-center gap-4">
+            <label htmlFor="category" className="text-gray-700 font-medium">Listing:</label>
+            <select id="category" value={listingCategory} onChange={(e) => updateFilter(() => setListingCategory(e.target.value))} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold">
+              <option value="all">All</option>
+              {LISTING_CATEGORIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+          </div>
+          <div className="flex items-center gap-4">
+            <label htmlFor="property-type" className="text-gray-700 font-medium">Type:</label>
+            <select id="property-type" value={propertyType} onChange={(e) => updateFilter(() => setPropertyType(e.target.value))} className="px-4 py-2 border border-gray-300 rounded-lg">
+              <option value="all">All types</option>
+              {PROPERTY_TYPES.map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </div>
+          <div className="flex items-center gap-4">
             <label htmlFor="sort" className="text-gray-700 font-medium">Sort by:</label>
-            <select id="sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold">
+            <select id="sort" value={sortBy} onChange={(e) => updateFilter(() => setSortBy(e.target.value))} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold">
               <option value="date">Date Listed</option>
               <option value="price-asc">Price: Low to High</option>
               <option value="price-desc">Price: High to Low</option>
@@ -61,14 +93,21 @@ export default function ListingsPage() {
             <p className="col-span-full text-center text-gray-600">Loading listings...</p>
           ) : error ? (
             <p className="col-span-full text-center text-red-600">{error}</p>
-          ) : filteredListings.length === 0 ? (
+          ) : listings.length === 0 ? (
             <p className="col-span-full text-center text-gray-600">No properties match your filters.</p>
-          ) : filteredListings.map((listing, index) => (
+          ) : listings.map((listing, index) => (
             <motion.div key={listing._id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.1 }}>
               <PropertyCard listing={listing} />
             </motion.div>
           ))}
         </div>
+        {!loading && total > 0 && (
+          <div className="mt-8 flex items-center justify-center gap-4">
+            <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page === 1} className="rounded-lg bg-gray-200 px-4 py-2 disabled:opacity-50">Previous</button>
+            <span className="text-sm text-gray-600">Page {page} of {pages} · {total} properties</span>
+            <button type="button" onClick={() => setPage((current) => Math.min(pages, current + 1))} disabled={page >= pages} className="rounded-lg bg-gray-200 px-4 py-2 disabled:opacity-50">Next</button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -3,7 +3,14 @@ import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState, use } from 'react';
-import { apiClient, getListingImageUrl, Listing } from '@/lib/apiClient';
+import {
+  apiClient,
+  formatListingPrice,
+  getListingImageUrl,
+  getListingLocation,
+  getListingTitle,
+  Listing,
+} from '@/lib/apiClient';
 
 export default function PropertyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -47,6 +54,7 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
     : listing.mainImage
       ? [listing.mainImage]
       : ['/assets/hero-1.webp'];
+  const title = getListingTitle(listing);
 
   const nextImage = () => setCurrentImageIndex((prev) => prev === images.length - 1 ? 0 : prev + 1);
   const prevImage = () => setCurrentImageIndex((prev) => prev === 0 ? images.length - 1 : prev - 1);
@@ -63,7 +71,7 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
             <div className="relative h-96 lg:h-[600px] rounded-2xl overflow-hidden shadow-2xl mb-4">
               <Image
                 src={getListingImageUrl(images[currentImageIndex], { width: 1200, height: 800 })}
-                alt={`Property image ${currentImageIndex + 1}`}
+                alt={`${title} image ${currentImageIndex + 1}`}
                 fill
                 priority
                 className="object-cover"
@@ -92,19 +100,25 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600 font-medium">{listing.propertyType}</span>
-                <span className="text-sm text-gray-500">Listing #{listing.property24Id || 'N/A'}</span>
+                <span className="text-sm text-gray-600 font-medium">{listing.propertyType || 'Property'}</span>
+                <span className="text-sm text-gray-500">Ref: {listing.listingReference || listing.property24Id || 'Not specified'}</span>
               </div>
-              <h1 className="text-4xl md:text-5xl font-bold text-charcoal mb-4">{listing.price}</h1>
-              <p className="text-gray-700 text-lg leading-relaxed">{listing.fullDescription || listing.abbreviated}</p>
+              <p className="mb-1 text-sm font-medium text-gold">
+                {listing.listingCategory === 'rental' ? 'For Rent' : listing.listingCategory === 'sale' ? 'For Sale' : ''}
+              </p>
+              <h1 className="text-3xl md:text-4xl font-bold text-charcoal mb-2">{title}</h1>
+              <p className="text-gold text-2xl font-bold mb-2">{formatListingPrice(listing)}</p>
+              <p className="text-gray-600 mb-4">{getListingLocation(listing)}</p>
+              <p className="text-gray-700 text-lg leading-relaxed">{listing.fullDescription || listing.abbreviated || ''}</p>
             </div>
             <div className="border-t border-b border-gray-200 py-6">
               <div className="grid grid-cols-2 gap-6">
                 {[
-                  { label: 'Bedrooms', value: `🛏️ ${listing.bedrooms ?? 0}` },
-                  { label: 'Bathrooms', value: `🚿 ${listing.bathrooms ?? 0}` },
-                  { label: 'Parking', value: `🚗 ${listing.parkingSpaces ?? 0}` },
+                  { label: 'Bedrooms', value: listing.bedrooms === undefined ? 'Not specified' : `🛏️ ${listing.bedrooms}` },
+                  { label: 'Bathrooms', value: listing.bathrooms === undefined ? 'Not specified' : `🚿 ${listing.bathrooms}` },
+                  { label: 'Parking', value: listing.parkingSpaces === undefined ? 'Not specified' : `🚗 ${listing.parkingSpaces}` },
                   { label: 'Erf Size', value: listing.erfSize || 'Not specified' },
+                  { label: 'Building Size', value: listing.buildingSize || 'Not specified' },
                 ].map(item => (
                   <div key={item.label}>
                     <p className="text-gray-600 text-sm mb-1">{item.label}</p>
@@ -117,9 +131,13 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
               <h3 className="text-xl font-bold text-charcoal mb-4">Property Details</h3>
               <div className="space-y-3 text-gray-700">
                 {[
-                  { label: 'Location', value: listing.location || 'Johannesburg South' },
+                  { label: 'Location', value: getListingLocation(listing) },
+                  { label: 'Province', value: listing.province || 'Not specified' },
+                  { label: 'City', value: listing.city || 'Not specified' },
+                  { label: 'Suburb', value: listing.suburb || 'Not specified' },
+                  { label: 'Street address', value: listing.streetAddress || 'Not specified' },
                   { label: 'Zoning', value: listing.zoning || 'Not specified' },
-                  { label: 'Property Type', value: listing.propertyType },
+                  { label: 'Property Type', value: listing.propertyType || 'Not specified' },
                   { label: 'Listed Date', value: listing.listingDate ? new Date(listing.listingDate).toLocaleDateString() : 'Not specified' },
                 ].map(item => (
                   <div key={item.label} className="flex justify-between">
@@ -129,6 +147,16 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
                 ))}
               </div>
             </div>
+            {listing.features?.length ? (
+              <div className="bg-white p-6 rounded-2xl shadow-lg">
+                <h3 className="text-xl font-bold text-charcoal mb-4">Features & Amenities</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {listing.features.map((feature) => (
+                    <span key={feature} className="text-sm text-gray-700 border-l-2 border-gold pl-3">{feature}</span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             <div className="space-y-4">
               <Link href="/contact" className="block w-full text-center bg-gold text-white py-4 rounded-full text-lg font-semibold hover:bg-opacity-90 transition-all duration-300 hover:scale-105">Contact Agent</Link>
               <a href="tel:+27840127473" className="block w-full text-center bg-charcoal text-white py-4 rounded-full text-lg font-semibold hover:bg-gold transition-all duration-300">Call +27 84 012 7473</a>

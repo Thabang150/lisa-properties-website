@@ -4,19 +4,32 @@ export interface Listing {
   _id: string;
   property24Id?: string;
   property24Url?: string;
-  price: string;
+  title?: string;
+  listingReference?: string;
+  listingCategory?: 'sale' | 'rental';
+  price?: string;
+  numericPrice?: number;
+  currency?: string;
+  priceQualifier?: string;
   bedrooms?: number;
   bathrooms?: number;
   parkingSpaces?: number;
   erfSize?: string;
   zoning?: string;
-  propertyType: string;
+  province?: string;
+  city?: string;
+  suburb?: string;
+  streetAddress?: string;
+  displayLocation?: string;
+  buildingSize?: string;
+  features?: string[];
+  propertyType?: string;
   abbreviated?: string;
   fullDescription?: string;
   location?: string;
   galleryImgs?: string[];
   mainImage?: string;
-  status: string;
+  status?: string;
   listingDate?: string;
   isFeatured?: boolean;
   images?: ListingImage[];
@@ -69,6 +82,55 @@ export const getListingImageUrl = (
   return imageUrl;
 };
 
+export const getListingLocation = (listing: Pick<Listing,
+  'displayLocation' | 'suburb' | 'city' | 'province' | 'location'
+>) => listing.displayLocation ||
+  [listing.suburb, listing.city, listing.province].filter(Boolean).join(', ') ||
+  listing.location ||
+  'Location not specified';
+
+export const getListingTitle = (listing: Pick<Listing,
+  'title' | 'abbreviated' | 'propertyType'
+>) => listing.title || listing.abbreviated || listing.propertyType || 'Property';
+
+export const formatListingPrice = (listing: Pick<Listing,
+  'price' | 'numericPrice' | 'currency' | 'priceQualifier'
+>) => {
+  let displayPrice = listing.price?.trim() || '';
+  const amount = listing.numericPrice;
+  if (!displayPrice && typeof amount === 'number' && Number.isFinite(amount)) {
+    if (listing.currency) {
+      try {
+        displayPrice = new Intl.NumberFormat('en-ZA', {
+          style: 'currency',
+          currency: listing.currency,
+          maximumFractionDigits: 0,
+        }).format(amount);
+      } catch {
+        displayPrice = new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 0 }).format(amount);
+      }
+    } else {
+      displayPrice = new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 0 }).format(amount);
+    }
+  }
+  if (!displayPrice) return 'Price not specified';
+  const qualifier = listing.priceQualifier?.trim();
+  return qualifier && !displayPrice.toLowerCase().includes(qualifier.toLowerCase())
+    ? `${displayPrice} · ${qualifier}`
+    : displayPrice;
+};
+
+const parseApiResponse = async (response: Response) => {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = typeof data.error === 'string'
+      ? data.error
+      : data.error?.message || data.message || `Request failed (${response.status})`;
+    throw new Error(message);
+  }
+  return data;
+};
+
 export const apiClient = {
   // Auth
   register: async (email: string, password: string, name: string, registrationKey: string) => {
@@ -99,7 +161,9 @@ export const apiClient = {
   // Listings
   getListings: async (params?: Record<string, string | number>): Promise<ListingsResponse> => {
     const query = new URLSearchParams(
-      Object.entries(params || {}).map(([key, value]) => [key, String(value)])
+      Object.entries(params || {})
+        .filter(([, value]) => value !== '' && value !== undefined)
+        .map(([key, value]) => [key, String(value)])
     ).toString();
     const res = await fetch(`${API_URL}/listings?${query}`);
     if (!res.ok) throw new Error(`Failed to load listings (${res.status})`);
@@ -131,7 +195,7 @@ export const apiClient = {
       },
       body: JSON.stringify(data),
     });
-    return res.json();
+    return parseApiResponse(res);
   },
 
   updateListing: async (id: string, data: any, token: string) => {
@@ -143,7 +207,7 @@ export const apiClient = {
       },
       body: JSON.stringify(data),
     });
-    return res.json();
+    return parseApiResponse(res);
   },
 
   deleteListing: async (id: string, token: string) => {
@@ -151,7 +215,7 @@ export const apiClient = {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });
-    return res.json();
+    return parseApiResponse(res);
   },
 
   bulkUpdateStatus: async (ids: string[], status: string, token: string) => {
@@ -163,7 +227,7 @@ export const apiClient = {
       },
       body: JSON.stringify({ ids, status }),
     });
-    return res.json();
+    return parseApiResponse(res);
   },
 
   toggleFeatured: async (id: string, isFeatured: boolean, token: string) => {
@@ -175,7 +239,7 @@ export const apiClient = {
       },
       body: JSON.stringify({ isFeatured }),
     });
-    return res.json();
+    return parseApiResponse(res);
   },
 
   // Sync
@@ -212,6 +276,6 @@ export const apiClient = {
       headers: { Authorization: `Bearer ${token}` },
       body: formData,
     });
-    return res.json();
+    return parseApiResponse(res);
   },
 };

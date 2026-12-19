@@ -12,15 +12,22 @@ export default function Home() {
   const [listingsError, setListingsError] = useState('');
 
   useEffect(() => {
-    apiClient.getPublicListings({ limit: 1000 })
-      .then((response) => {
-        const publicListings = response.listings.filter((listing) =>
-          ['available', 'on-show'].includes(listing.status)
-        );
-        const featured = publicListings.filter((listing) => listing.isFeatured);
-        setFeaturedListings((featured.length ? featured : publicListings).slice(0, 3));
+    let active = true;
+    apiClient.getPublicListings({ limit: 3, isFeatured: 'true' })
+      .then(async (response) => {
+        if (response.listings.length) return response.listings;
+        const fallback = await apiClient.getPublicListings({ limit: 3 });
+        return fallback.listings;
       })
-      .catch(() => setListingsError('Featured properties could not be loaded. Please try again later.'));
+      .then((listings) => {
+        if (active) setFeaturedListings(listings);
+      })
+      .catch(() => {
+        if (active) setListingsError('Featured properties could not be loaded. Please try again later.');
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {

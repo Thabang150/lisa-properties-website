@@ -4,6 +4,7 @@ import { ProtectedRoute } from '@/lib/ProtectedRoute';
 import { useAuth } from '@/lib/authContext';
 import { apiClient } from '@/lib/apiClient';
 import Link from 'next/link';
+import { LISTING_STATUSES, PROPERTY_TYPES } from '@/lib/propertyConfig';
 
 export default function ListingsPage() {
   const { token } = useAuth();
@@ -12,21 +13,28 @@ export default function ListingsPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
+  const [listingCategory, setListingCategory] = useState('');
+  const [propertyType, setPropertyType] = useState('');
+  const [featured, setFeatured] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkStatus, setBulkStatus] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [savingId, setSavingId] = useState('');
 
   useEffect(() => {
     fetchListings();
-  }, [page, status, token]);
+  }, [page, status, search, listingCategory, propertyType, featured, token]);
 
   const fetchListings = async () => {
     setLoading(true);
     try {
-      const res = await apiClient.getListings({ page, status, limit: 20 });
+      const res = await apiClient.getListings({ page, status, search, listingCategory, propertyType, isFeatured: featured, limit: 20 });
       setListings(res.listings || []);
       setTotal(res.pagination?.total || 0);
     } catch (error) {
       console.error('Failed to fetch listings:', error);
+      setActionError(error instanceof Error ? error.message : 'Failed to load listings');
     } finally {
       setLoading(false);
     }
@@ -39,14 +47,41 @@ export default function ListingsPage() {
       await apiClient.bulkUpdateStatus(selectedIds, bulkStatus, token!);
       setSelectedIds([]);
       setBulkStatus('');
-      fetchListings();
     } catch (error) {
-      console.error('Bulk update failed:', error);
+      setActionError(error instanceof Error ? error.message : 'Bulk update failed');
+      return;
     }
+    fetchListings();
   };
 
   const toggleSelection = (id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
+  };
+
+  const updateFeatured = async (listing: any) => {
+    setActionError('');
+    setSavingId(listing._id);
+    try {
+      await apiClient.toggleFeatured(listing._id, !listing.isFeatured, token!);
+      await fetchListings();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Failed to update featured status');
+    } finally {
+      setSavingId('');
+    }
+  };
+
+  const updateStatus = async (listing: any, nextStatus: string) => {
+    setActionError('');
+    setSavingId(listing._id);
+    try {
+      await apiClient.updateListing(listing._id, { status: nextStatus }, token!);
+      await fetchListings();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Failed to update listing status');
+    } finally {
+      setSavingId('');
+    }
   };
 
   if (loading && listings.length === 0)
@@ -62,9 +97,15 @@ export default function ListingsPage() {
           </Link>
         </div>
 
+        {actionError && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{actionError}</p>}
+
         {/* Filters */}
         <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
-          <div className="flex flex-col md:flex-row gap-4 items-end">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Search</label>
+              <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Title, reference or location" className="w-full px-4 py-2 border border-gray-300 rounded-lg" />
+            </div>
             <div className="flex-1">
               <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Status</label>
               <select
@@ -76,10 +117,27 @@ export default function ListingsPage() {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold"
               >
                 <option value="">All</option>
-                <option value="available">Available</option>
-                <option value="on-show">On Show</option>
-                <option value="sold">Sold</option>
-                <option value="withdrawn">Withdrawn</option>
+                {LISTING_STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Sale or rental</label>
+              <select value={listingCategory} onChange={(e) => { setListingCategory(e.target.value); setPage(1); }} className="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                <option value="">All</option><option value="sale">For Sale</option><option value="rental">For Rent</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Property type</label>
+              <select value={propertyType} onChange={(e) => { setPropertyType(e.target.value); setPage(1); }} className="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                <option value="">All</option>{PROPERTY_TYPES.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Featured</label>
+              <select value={featured} onChange={(e) => { setFeatured(e.target.value); setPage(1); }} className="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                <option value="">All</option>
+                <option value="true">Featured</option>
+                <option value="false">Not featured</option>
               </select>
             </div>
 
@@ -91,10 +149,7 @@ export default function ListingsPage() {
                   className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold"
                 >
                   <option value="">Change status...</option>
-                  <option value="available">Available</option>
-                  <option value="on-show">On Show</option>
-                  <option value="sold">Sold</option>
-                  <option value="withdrawn">Withdrawn</option>
+                  {LISTING_STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                 </select>
                 <button
                   onClick={handleBulkStatusChange}
@@ -122,9 +177,11 @@ export default function ListingsPage() {
                     }
                   />
                 </th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Property</th>
                 <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Price</th>
                 <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Location</th>
                 <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Type</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Category</th>
                 <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Status</th>
                 <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Source</th>
                 <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Actions</th>
@@ -140,32 +197,28 @@ export default function ListingsPage() {
                       onChange={() => toggleSelection(listing._id)}
                     />
                   </td>
-                  <td className="px-6 py-4 font-semibold text-charcoal">{listing.price}</td>
-                  <td className="px-6 py-4 text-sm text-gray-600">{listing.location}</td>
-                  <td className="px-6 py-4 text-sm">{listing.propertyType}</td>
                   <td className="px-6 py-4">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                        listing.status === 'available'
-                          ? 'bg-green-100 text-green-800'
-                          : listing.status === 'sold'
-                          ? 'bg-red-100 text-red-800'
-                          : listing.status === 'on-show'
-                          ? 'bg-blue-100 text-blue-800'
-                          : 'bg-gray-100 text-gray-800'
-                      }`}
-                    >
-                      {listing.status}
-                    </span>
+                    <div className="font-semibold text-charcoal">{listing.title || listing.abbreviated || 'Untitled property'}</div>
+                    <div className="text-xs text-gray-500">{listing.listingReference || listing.property24Id || 'No reference'}</div>
+                    {listing.isFeatured && <span className="inline-block mt-1 text-xs font-semibold text-gold">★ Featured</span>}
+                  </td>
+                  <td className="px-6 py-4 font-semibold text-charcoal">{listing.price}</td>
+                  <td className="px-6 py-4 text-sm text-gray-600">{listing.displayLocation || listing.location || 'Location not specified'}</td>
+                  <td className="px-6 py-4 text-sm">{listing.propertyType || 'Not specified'}</td>
+                  <td className="px-6 py-4 text-sm">{listing.listingCategory === 'rental' ? 'Rental' : listing.listingCategory === 'sale' ? 'Sale' : 'Not specified'}</td>
+                  <td className="px-6 py-4">
+                    <select value={listing.status || 'available'} disabled={savingId === listing._id} onChange={(e) => updateStatus(listing, e.target.value)} className="px-2 py-1 border border-gray-300 rounded-lg text-xs disabled:opacity-50">
+                      {LISTING_STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                    </select>
                   </td>
                   <td className="px-6 py-4 text-sm">{listing.source}</td>
                   <td className="px-6 py-4">
-                    <Link
-                      href={`/admin/listings/${listing._id}`}
-                      className="text-gold hover:underline font-semibold"
-                    >
-                      Edit
-                    </Link>
+                    <div className="flex gap-3">
+                      <Link href={`/admin/listings/${listing._id}`} className="text-gold hover:underline font-semibold">Edit</Link>
+                      <button type="button" disabled={savingId === listing._id} onClick={() => updateFeatured(listing)} className="text-xs text-gray-700 hover:text-gold disabled:opacity-50">
+                        {savingId === listing._id ? 'Saving…' : listing.isFeatured ? 'Unfeature' : 'Feature'}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
