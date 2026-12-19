@@ -3,13 +3,25 @@ import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import PropertyCard from '@/components/PropertyCard';
-import { listings } from '@/data/listings';
-import { useState } from 'react';
+import { apiClient, Listing } from '@/lib/apiClient';
+import { useEffect, useState } from 'react';
 
 export default function Home() {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [featuredListings, setFeaturedListings] = useState<Listing[]>([]);
+  const [listingsError, setListingsError] = useState('');
 
-  const featuredListings = listings.slice(0, 3);
+  useEffect(() => {
+    apiClient.getListings({ limit: 1000 })
+      .then((response) => {
+        const publicListings = response.listings.filter((listing) =>
+          ['available', 'on-show'].includes(listing.status)
+        );
+        const featured = publicListings.filter((listing) => listing.isFeatured);
+        setFeaturedListings((featured.length ? featured : publicListings).slice(0, 3));
+      })
+      .catch(() => setListingsError('Featured properties could not be loaded. Please try again later.'));
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,8 +77,12 @@ export default function Home() {
             <div className="w-24 h-1 bg-gold mx-auto mt-6 rounded-full" />
           </motion.div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {featuredListings.map((listing, index) => (
-              <motion.div key={listing.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.1 }}>
+            {listingsError ? (
+              <p className="col-span-full text-center text-red-600">{listingsError}</p>
+            ) : featuredListings.length === 0 ? (
+              <p className="col-span-full text-center text-gray-600">No featured properties are available right now.</p>
+            ) : featuredListings.map((listing, index) => (
+              <motion.div key={listing._id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.1 }}>
                 <PropertyCard listing={listing} />
               </motion.div>
             ))}

@@ -10,6 +10,10 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'www.property24.com',
       },
+      {
+        protocol: 'https',
+        hostname: 'lisa-properties-api.onrender.com',
+      },
     ],
   },
 }

@@ -1,17 +1,34 @@
 'use client';
 import { motion } from 'framer-motion';
 import PropertyCard from '@/components/PropertyCard';
-import { useState } from 'react';
-import { listings } from '@/data/listings';
+import { useEffect, useMemo, useState } from 'react';
+import { apiClient, Listing } from '@/lib/apiClient';
 
 export default function ListingsPage() {
   const [sortBy, setSortBy] = useState('date');
   const [filterBedrooms, setFilterBedrooms] = useState('all');
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  let filteredListings = [...listings];
-  if (filterBedrooms !== 'all') filteredListings = filteredListings.filter((l) => l.bedrooms === filterBedrooms);
-  if (sortBy === 'price-asc') filteredListings.sort((a, b) => parseInt(a.price.replace(/[^0-9]/g, '')) - parseInt(b.price.replace(/[^0-9]/g, '')));
-  else if (sortBy === 'price-desc') filteredListings.sort((a, b) => parseInt(b.price.replace(/[^0-9]/g, '')) - parseInt(a.price.replace(/[^0-9]/g, '')));
+  useEffect(() => {
+    apiClient.getListings({ limit: 1000 })
+      .then((response) => setListings(response.listings.filter((listing) => ['available', 'on-show'].includes(listing.status))))
+      .catch(() => setError('We could not load property listings. Please try again later.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filteredListings = useMemo(() => {
+    const filtered = listings.filter((listing) =>
+      filterBedrooms === 'all' || String(listing.bedrooms ?? '') === filterBedrooms
+    );
+    if (sortBy === 'price-asc') {
+      filtered.sort((a, b) => parseInt(a.price.replace(/[^0-9]/g, '')) - parseInt(b.price.replace(/[^0-9]/g, '')));
+    } else if (sortBy === 'price-desc') {
+      filtered.sort((a, b) => parseInt(b.price.replace(/[^0-9]/g, '')) - parseInt(a.price.replace(/[^0-9]/g, '')));
+    }
+    return filtered;
+  }, [filterBedrooms, listings, sortBy]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -40,8 +57,14 @@ export default function ListingsPage() {
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredListings.map((listing, index) => (
-            <motion.div key={listing.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.1 }}>
+          {loading ? (
+            <p className="col-span-full text-center text-gray-600">Loading listings...</p>
+          ) : error ? (
+            <p className="col-span-full text-center text-red-600">{error}</p>
+          ) : filteredListings.length === 0 ? (
+            <p className="col-span-full text-center text-gray-600">No properties match your filters.</p>
+          ) : filteredListings.map((listing, index) => (
+            <motion.div key={listing._id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.1 }}>
               <PropertyCard listing={listing} />
             </motion.div>
           ))}

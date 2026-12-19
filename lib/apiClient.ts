@@ -1,5 +1,43 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
+export interface Listing {
+  _id: string;
+  property24Id?: string;
+  property24Url?: string;
+  price: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  parkingSpaces?: number;
+  erfSize?: string;
+  zoning?: string;
+  propertyType: string;
+  abbreviated?: string;
+  fullDescription?: string;
+  location?: string;
+  galleryImgs?: string[];
+  mainImage?: string;
+  status: string;
+  listingDate?: string;
+  isFeatured?: boolean;
+}
+
+interface ListingsResponse {
+  listings: Listing[];
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  };
+}
+
+export const getListingImageUrl = (imageUrl?: string) => {
+  if (!imageUrl) return '/assets/hero-1.webp';
+  return imageUrl.startsWith('/uploads/')
+    ? `${API_URL.replace(/\/api\/?$/, '')}${imageUrl}`
+    : imageUrl;
+};
+
 export const apiClient = {
   // Auth
   register: async (email: string, password: string, name: string, registrationKey: string) => {
@@ -28,14 +66,18 @@ export const apiClient = {
   },
 
   // Listings
-  getListings: async (params?: any) => {
-    const query = new URLSearchParams(params).toString();
+  getListings: async (params?: Record<string, string | number>): Promise<ListingsResponse> => {
+    const query = new URLSearchParams(
+      Object.entries(params || {}).map(([key, value]) => [key, String(value)])
+    ).toString();
     const res = await fetch(`${API_URL}/listings?${query}`);
+    if (!res.ok) throw new Error(`Failed to load listings (${res.status})`);
     return res.json();
   },
 
-  getListingById: async (id: string) => {
+  getListingById: async (id: string): Promise<Listing> => {
     const res = await fetch(`${API_URL}/listings/${id}`);
+    if (!res.ok) throw new Error(`Failed to load listing (${res.status})`);
     return res.json();
   },
 
