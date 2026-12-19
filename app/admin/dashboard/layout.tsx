@@ -1,6 +1,5 @@
 'use client';
 import { useAuth } from '@/lib/authContext';
-import { AuthProvider } from '@/lib/authContext';
 import Link from 'next/link';
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
@@ -71,9 +70,5 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <AuthProvider>
-      <AdminLayoutContent>{children}</AdminLayoutContent>
-    </AuthProvider>
-  );
+  return <AdminLayoutContent>{children}</AdminLayoutContent>;
 }
