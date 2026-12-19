@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getListingImageUrl } from '@/lib/apiClient';
 import {
   getSignedUploadConfiguration,
@@ -45,12 +45,23 @@ export default function PropertyImageManager({
   const [configuration, setConfiguration] = useState<SignedUploadConfiguration | null>(null);
   const [configurationError, setConfigurationError] = useState('');
   const replacementInputRef = useRef<HTMLInputElement>(null);
-  const replacementTargetRef = useRef<{ image: ListingImage; index: number } | null>(null);
+  const replacementTargetRef = useRef<ListingImage | null>(null);
   const maxImages = 10;
   const maxFileSizeBytes = 5 * 1024 * 1024;
+  const imagesRef = useRef(value);
 
   useEffect(() => {
-    onPendingChange?.(pending.some((image) => image.status !== 'error'));
+    imagesRef.current = value;
+  }, [value]);
+
+  const updateImages = (update: (images: ListingImage[]) => ListingImage[]) => {
+    const next = update(imagesRef.current);
+    imagesRef.current = next;
+    onChange(next);
+  };
+
+  useEffect(() => {
+    onPendingChange?.(pending.length > 0);
   }, [pending, onPendingChange]);
 
   useEffect(() => {
@@ -60,11 +71,6 @@ export default function PropertyImageManager({
   useEffect(() => () => {
     pending.forEach((image) => URL.revokeObjectURL(image.previewUrl));
   }, []);
-
-  const existingPrimary = useMemo(
-    () => value.find((image) => image.isPrimary) || value[0],
-    [value]
-  );
 
   const ensureConfiguration = async () => {
     if (configuration) return configuration;
@@ -83,7 +89,16 @@ export default function PropertyImageManager({
   };
 
   const addPending = (files: File[], replacement?: ListingImage) => {
-    const valid = validateFiles(files).slice(0, maxImages - value.length - pending.length);
+    const validFiles = validateFiles(files);
+    const availableSlots = replacement
+      ? 1
+      : Math.max(0, maxImages - imagesRef.current.length - pending.filter((image) => !image.replacement).length);
+    const valid = validFiles.slice(0, availableSlots);
+    if (validFiles.length < files.length || validFiles.length > availableSlots) {
+      setConfigurationError('Some images were skipped because of the file type, size, or maximum image limit.');
+    } else {
+      setConfigurationError('');
+    }
     const additions = valid.map((file) => ({
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       file,
@@ -92,9 +107,7 @@ export default function PropertyImageManager({
       status: 'pending' as const,
       replacement,
     }));
-    setPending((current) => replacement
-      ? [...current, ...additions]
-      : [...current, ...additions]);
+    setPending((current) => [...current, ...additions]);
   };
 
   const uploadPending = async (pendingImage: PendingImage) => {
@@ -116,54 +129,62 @@ export default function PropertyImageManager({
             ));
           });
 
-      const existing = [...value];
-      let finalImages: ListingImage[];
       const replacement = pendingImage.replacement;
-      if (replacement) {
-        const replacementIndex = existing.findIndex((image) =>
-          (replacement.publicId && image.publicId === replacement.publicId) ||
-          image.url === replacement.url
-        );
-        if (replacementIndex >= 0) {
-          existing.splice(replacementIndex, 1, {
-            ...uploaded,
-            isPrimary: existing[replacementIndex].isPrimary,
-            position: existing[replacementIndex].position,
-          });
-          setRemoved((current) => [
-            ...current.filter((image) =>
-              image.publicId !== replacement.publicId &&
-              image.url !== replacement.url
-            ),
-            {
-              publicId: replacement.publicId,
-              url: replacement.url,
-              secureUrl: replacement.secureUrl,
-              provider: replacement.provider,
-            },
-          ]);
+      const replacedAssets: RemovedImage[] = [];
+      updateImages((currentImages) => {
+        const existing = [...currentImages];
+        let finalImages: ListingImage[];
+        if (replacement) {
+          const replacementIndex = existing.findIndex((image) =>
+            (replacement.publicId && image.publicId === replacement.publicId) ||
+            image.url === replacement.url
+          );
+          if (replacementIndex >= 0) {
+            const previous = existing[replacementIndex];
+            replacedAssets.push({
+              publicId: previous.publicId,
+              url: previous.url,
+              secureUrl: previous.secureUrl,
+              provider: previous.provider,
+            });
+            existing.splice(replacementIndex, 1, {
+              ...uploaded,
+              isPrimary: previous.isPrimary,
+              position: previous.position,
+            });
+          } else {
+            existing.push({ ...uploaded, position: existing.length });
+          }
+          finalImages = existing;
         } else {
-          existing.push({ ...uploaded, position: existing.length });
+          const shouldBePrimary = !existing.some((image) => image.isPrimary);
+          finalImages = [
+            ...existing,
+            {
+              ...uploaded,
+              isPrimary: shouldBePrimary,
+              position: existing.length,
+            },
+          ];
         }
-        finalImages = existing;
-      } else {
-        const shouldBePrimary = existing.length === 0;
-        finalImages = [
-          ...existing,
-          {
-            ...uploaded,
-            isPrimary: shouldBePrimary,
-            position: existing.length,
-          },
-        ];
-      }
 
-      const ordered = finalImages.map((image, position) => ({
-        ...image,
-        position,
-        isPrimary: existingPrimary ? image.isPrimary : position === 0,
-      }));
-      onChange(ordered);
+        const hasPrimary = finalImages.some((image) => image.isPrimary);
+        return finalImages.map((image, position) => ({
+          ...image,
+          position,
+          isPrimary: image.isPrimary || (!hasPrimary && position === 0),
+        }));
+      });
+      if (replacedAssets.length) {
+        const replacedImage = replacedAssets[0];
+        setRemoved((current) => [
+          ...current.filter((image) =>
+            image.publicId !== replacedImage.publicId &&
+            image.url !== replacedImage.url
+          ),
+          replacedImage,
+        ]);
+      }
       setPending((current) => current.filter((item) => item.id !== pendingImage.id));
       URL.revokeObjectURL(pendingImage.previewUrl);
     } catch (error: any) {
@@ -177,25 +198,30 @@ export default function PropertyImageManager({
 
   const uploadAll = () => {
     pending
-      .filter((image) => image.status === 'pending')
+      .filter((image) => image.status === 'pending' || image.status === 'error')
       .forEach((image) => void uploadPending(image));
   };
 
   const reorder = (images: ListingImage[]) => {
     const ordered = images.map((image, position) => ({ ...image, position }));
-    onChange(ordered);
+    updateImages(() => ordered);
   };
 
   const setPrimary = (index: number) => {
-    onChange(value.map((image, position) => ({
+    updateImages((current) => current.map((image, position) => ({
       ...image,
       position,
       isPrimary: position === index,
     })));
   };
 
-  const removeExisting = (image: ListingImage, index: number) => {
-    const remaining = value
+  const removeExisting = (image: ListingImage, _index: number) => {
+    const currentImages = imagesRef.current;
+    const index = currentImages.findIndex((item) =>
+      (image.publicId && item.publicId === image.publicId) || item.url === image.url
+    );
+    if (index < 0) return;
+    const remaining = currentImages
       .filter((_, position) => position !== index)
       .map((item, position) => ({ ...item, position }));
     if (image.isPrimary && remaining.length) {
@@ -210,18 +236,18 @@ export default function PropertyImageManager({
         provider: image.provider,
       },
     ]);
-    onChange(remaining);
+    updateImages(() => remaining);
   };
 
   const replaceExisting = (image: ListingImage) => {
-    replacementTargetRef.current = { image, index: value.findIndex((item) => item.url === image.url) };
+    replacementTargetRef.current = image;
     replacementInputRef.current?.click();
   };
 
   const handleReplacementFiles = (files: FileList | null) => {
     const target = replacementTargetRef.current;
     if (!files?.length || !target) return;
-    addPending(Array.from(files).slice(0, 1), target.image);
+    addPending(Array.from(files).slice(0, 1), target);
     replacementTargetRef.current = null;
   };
 
@@ -278,7 +304,7 @@ export default function PropertyImageManager({
         <div>
           <div className="mb-3 flex items-center justify-between">
             <p className="font-semibold text-charcoal">Property gallery</p>
-            {existingPrimary && <p className="text-xs text-gray-500">Drag images to reorder</p>}
+            {value.length > 1 && <p className="text-xs text-gray-500">Drag images to reorder</p>}
           </div>
           <ImageGallery
             images={value}

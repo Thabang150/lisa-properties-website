@@ -49,9 +49,9 @@ export default function ImagePreview({
           </button>
         )}
       </div>
-      {status === 'pending' && onUpload && (
+      {(status === 'pending' || status === 'error') && onUpload && (
         <button type="button" onClick={onUpload} className="absolute bottom-2 left-2 rounded-lg bg-charcoal px-3 py-1.5 text-xs font-semibold text-white">
-          Upload
+          {status === 'error' ? 'Retry upload' : 'Upload'}
         </button>
       )}
     </div>
